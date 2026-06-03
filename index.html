@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recupero — Roofing Supplement Generator</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330;
+    --border:#2a3340; --text:#e6edf3; --muted:#8b97a7;
+    --accent:#2e75b6; --accent2:#4f9ee0; --good:#2ea043; --danger:#e5534b;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:radial-gradient(1200px 600px at 50% -10%, #16202e 0%, var(--bg) 60%);
+    color:var(--text); font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    display:flex; justify-content:center; padding:40px 16px;
+  }
+  .wrap{width:100%; max-width:760px;}
+  header{text-align:center; margin-bottom:28px;}
+  .logo{font-size:30px; font-weight:800; letter-spacing:.5px;}
+  .logo span{color:var(--accent2);}
+  .tag{color:var(--muted); margin-top:6px; font-size:14px;}
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+    padding:24px; margin-bottom:20px; box-shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  .drop{
+    border:2px dashed var(--border); border-radius:var(--radius); padding:34px 20px;
+    text-align:center; cursor:pointer; transition:.18s; background:var(--panel2);
+  }
+  .drop:hover{border-color:var(--accent);}
+  .drop.drag{border-color:var(--accent2); background:#15202f;}
+  .drop .icon{font-size:34px;}
+  .drop h3{margin:10px 0 4px;}
+  .drop p{margin:0; color:var(--muted); font-size:13px;}
+  .filechip{
+    display:none; margin-top:14px; align-items:center; gap:10px; justify-content:center;
+    background:#10202b; border:1px solid var(--accent); color:var(--accent2);
+    padding:8px 14px; border-radius:999px; font-size:13px;
+  }
+  .filechip.show{display:inline-flex;}
+  .filechip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field.full{grid-column:1 / -1;}
+  label{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px;}
+  label .req{color:var(--danger);}
+  input{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    padding:11px 12px; border-radius:8px; font-size:14px; outline:none; transition:.15s;
+  }
+  input:focus{border-color:var(--accent2); box-shadow:0 0 0 3px rgba(79,158,224,.18);}
+  .btn{
+    width:100%; margin-top:18px; padding:14px; border:none; border-radius:10px;
+    background:linear-gradient(180deg,var(--accent2),var(--accent)); color:#fff;
+    font-size:15px; font-weight:700; cursor:pointer; transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.07);}
+  .btn:disabled{opacity:.6; cursor:not-allowed;}
+  .note{color:var(--muted); font-size:12px; text-align:center; margin-top:10px;}
+  .spinner{display:none; flex-direction:column; align-items:center; gap:14px; padding:30px 0;}
+  .spinner.show{display:flex;}
+  .ring{
+    width:42px;height:42px;border-radius:50%;
+    border:4px solid var(--border); border-top-color:var(--accent2);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .result{display:none; text-align:center; padding:10px 0;}
+  .result.show{display:block;}
+  .result .check{font-size:40px; color:var(--good);}
+  .result h3{margin:8px 0 4px;}
+  .result p{color:var(--muted); margin:0 0 16px; font-size:14px;}
+  .download{
+    display:inline-block; text-decoration:none; padding:13px 26px; border-radius:10px;
+    background:var(--good); color:#fff; font-weight:700;
+  }
+  .download:hover{filter:brightness(1.08);}
+  .linkbtn{background:none;border:none;color:var(--muted);cursor:pointer;margin-top:14px;font-size:13px;text-decoration:underline;}
+  .error{
+    display:none; margin-top:14px; background:#2a1416; border:1px solid var(--danger);
+    color:#ffb3ae; padding:12px 14px; border-radius:8px; font-size:13px;
+  }
+  .error.show{display:block;}
+  @media(max-width:560px){.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Recu<span>pero</span></div>
+    <div class="tag">Turn roofing estimates into code-backed supplement requests.</div>
+  </header>
+
+  <!-- FORM VIEW -->
+  <div id="formView">
+    <div class="card">
+      <div id="drop" class="drop">
+        <div class="icon">📄</div>
+        <h3>Drop your estimate PDF here</h3>
+        <p>or click to browse · leave empty to use sample data</p>
+        <div id="fileChip" class="filechip">
+          <span id="fileName"></span>
+          <button type="button" id="clearFile" title="Remove">✕</button>
+        </div>
+      </div>
+      <input id="pdf" type="file" accept="application/pdf,.pdf" hidden />
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div class="field">
+          <label>Contractor Name <span class="req">*</span></label>
+          <input id="contractor_name" placeholder="Jordan Reyes" />
+        </div>
+        <div class="field">
+          <label>Company</label>
+          <input id="contractor_company" placeholder="Summit Roofing & Restoration" />
+        </div>
+        <div class="field">
+          <label>Claim Number <span class="req">*</span></label>
+          <input id="claim_number" placeholder="CLM-2025-884213" />
+        </div>
+        <div class="field">
+          <label>Insured Name <span class="req">*</span></label>
+          <input id="insured_name" placeholder="Patricia Donnelly" />
+        </div>
+        <div class="field">
+          <label>Insurance Carrier <span class="req">*</span></label>
+          <input id="carrier" placeholder="Northgate Mutual Insurance" />
+        </div>
+        <div class="field">
+          <label>Date of Loss</label>
+          <input id="date_of_loss" placeholder="April 18, 2026" />
+        </div>
+        <div class="field full">
+          <label>Property Address</label>
+          <input id="property_address" placeholder="412 Maple Crest Dr, Niagara Falls, NY" />
+        </div>
+        <div class="field">
+          <label>Phone</label>
+          <input id="contractor_phone" placeholder="(716) 555-0142" />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input id="contractor_email" placeholder="claims@summitroofing.com" />
+        </div>
+      </div>
+
+      <button id="submitBtn" class="btn">Generate Supplement Request</button>
+      <div class="note">No PDF? We'll generate from realistic sample data so you can preview the output.</div>
+      <div id="error" class="error"></div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="card">
+    <div id="spinner" class="spinner">
+      <div class="ring"></div>
+      <div>Reading estimate &amp; checking building codes…</div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result" class="result">
+      <div class="check">✓</div>
+      <h3>Supplement ready</h3>
+      <p id="resultMsg">Your Word document has been generated.</p>
+      <a id="downloadLink" class="download" href="#" download>⬇ Download Word Document</a>
+      <div><button id="againBtn" class="linkbtn">Generate another</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const dropZone = $('drop'), pdfInput = $('pdf');
+  const fileChip = $('fileChip'), fileName = $('fileName'), clearFile = $('clearFile');
+  const submitBtn = $('submitBtn'), errorBox = $('error');
+  const formView = $('formView'), spinner = $('spinner'), result = $('result');
+  const resultMsg = $('resultMsg'), downloadLink = $('downloadLink'), againBtn = $('againBtn');
+
+  let lastUrl = null;
+
+  // ---- drag & drop ----
+  dropZone.addEventListener('click', () => pdfInput.click());
+  ['dragenter','dragover'].forEach(ev =>
+    dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev =>
+    dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('drag'); }));
+  dropZone.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0];
+    if (f) { pdfInput.files = e.dataTransfer.files; showFile(f); }
+  });
+  pdfInput.addEventListener('change', () => {
+    if (pdfInput.files[0]) showFile(pdfInput.files[0]);
+  });
+  clearFile.addEventListener('click', (e) => {
+    e.stopPropagation(); pdfInput.value = ''; fileChip.classList.remove('show');
+  });
+  function showFile(f){
+    fileName.textContent = f.name;
+    fileChip.classList.add('show');
+  }
+
+  // ---- helpers ----
+  function showError(msg){ errorBox.textContent = msg; errorBox.classList.add('show'); }
+  function clearError(){ errorBox.classList.remove('show'); }
+
+  function setView(view){
+    formView.style.display = (view === 'form') ? 'block' : 'none';
+    spinner.classList.toggle('show', view === 'loading');
+    result.classList.toggle('show', view === 'result');
+  }
+
+  // ---- submit ----
+  submitBtn.addEventListener('click', async () => {
+    clearError();
+    const required = {
+      contractor_name: 'Contractor Name',
+      claim_number: 'Claim Number',
+      insured_name: 'Insured Name',
+      carrier: 'Insurance Carrier',
+    };
+    for (const [id, label] of Object.entries(required)) {
+      if (!$(id).value.trim()) { showError(`${label} is required.`); $(id).focus(); return; }
+    }
+
+    const fd = new FormData();
+    const fields = ['contractor_name','contractor_company','claim_number','insured_name',
+                    'carrier','date_of_loss','property_address','contractor_phone','contractor_email'];
+    fields.forEach(id => fd.append(id, $(id).value.trim()));
+    if (pdfInput.files[0]) fd.append('pdf', pdfInput.files[0]);
+
+    setView('loading');
+    try {
+      const res = await fetch('/generate', { method: 'POST', body: fd });
+      if (!res.ok) {
+        let detail = `Server error (${res.status}).`;
+        try { const j = await res.json(); detail = j.error || j.detail || detail; } catch (e) {}
+        throw new Error(detail);
+      }
+      const count = res.headers.get('X-Missing-Count');
+      const source = res.headers.get('X-Data-Source');
+      const blob = await res.blob();
+
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = URL.createObjectURL(blob);
+
+      let fn = 'Supplement_request.docx';
+      const cd = res.headers.get('Content-Disposition');
+      if (cd) { const m = cd.match(/filename="?([^"]+)"?/); if (m) fn = m[1]; }
+      downloadLink.href = lastUrl;
+      downloadLink.download = fn;
+
+      let msg = 'Your Word document has been generated.';
+      if (count !== null) {
+        msg = `Found ${count} supplement item${count === '1' ? '' : 's'}` +
+              (source === 'test_data' ? ' (from sample data).' : '.');
+      }
+      resultMsg.textContent = msg;
+      setView('result');
+    } catch (err) {
+      setView('form');
+      showError(err.message || 'Something went wrong. Please try again.');
+    }
+  });
+
+  againBtn.addEventListener('click', () => { clearError(); setView('form'); });
+
+  setView('form');
+</script>
+</body>
+</html>
